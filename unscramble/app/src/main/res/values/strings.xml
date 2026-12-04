@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Unscramble</string>
+    <string name="word_count">Words: %1$d</string>
+    <string name="score">Score: %1$d</string>
+    <string name="enter_your_word">Enter your word</string>
+    <string name="wrong_guess">Wrong Guess!</string>
+    <string name="submit">Submit</string>
+    <string name="skip">Skip</string>
+    <string name="game_over">Game Over</string>
+    <string name="final_score">Your score: %1$d</string>
+    <string name="play_again">Play again</string>
+    <string name="exit">Exit</string>
+    <string name="nav_game">Игра</string>
+    <string name="nav_flows">Потоки</string>
+    <string name="flows_title">Flow / SharedFlow / StateFlow</string>
+    <string name="flows_subtitle">Два коллектора на каждый источник. Сравните строки LocationSource в LogCat: холодный поток запускает источник дважды, горячие — один раз.</string>
+    <string name="cold_flow_title">1. Холодный Flow</string>
+    <string name="cold_flow_desc">flow / callbackFlow без shareIn. Каждый collectAsState создаёт собственный коллектор и заново запускает источник.</string>
+    <string name="shared_flow_title">2. SharedFlow</string>
+    <string name="shared_flow_desc">shareIn(scope, SharingStarted.Eagerly). Источник запускается один раз, значения получают оба подписчика.</string>
+    <string name="state_flow_title">3. StateFlow</string>
+    <string name="state_flow_desc">stateIn(scope, SharingStarted.Eagerly, null). Горячий поток с начальным значением и одним последним значением в кэше.</string>
+    <string name="collector_1">Коллектор 1</string>
+    <string name="collector_2">Коллектор 2</string>
+    <string name="updates">обновлений: %1$d</string>
+    <string name="no_value">ожидание значения…</string>
+    <string name="composition_hint">DisposableEffect пишет в LogCat вход в композицию и выход из неё. Сверните приложение или перейдите на другой экран и вернитесь.</string>
+</resources>

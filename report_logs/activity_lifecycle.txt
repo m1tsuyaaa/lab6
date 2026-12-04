@@ -1,0 +1,27 @@
+11-30 12:43:40.639  8101  8101 D ActivityLifecycle: onCreate(savedInstanceState != null = false)
+11-30 12:43:40.789  8101  8101 D ActivityLifecycle: onStart
+11-30 12:43:40.790  8101  8101 D ActivityLifecycle: onResume
+11-30 12:43:41.941  8101  8101 D GameViewModel: GameViewModel created: 210792870
+11-30 12:43:41.946  8101  8101 D GameViewModel: Game reset. State=GameUiState(currentScrambledWord=mblmiauet, currentWordCount=1, score=0, isGuessedWordWrong=false, isGameOver=false, userGuess=)
+11-30 12:43:42.206  8101  8101 D ComposeLifecycle: GameScreen entered composition
+11-30 12:43:43.319  8101  8101 D ActivityLifecycle: onPause
+11-30 12:43:43.987  8101  8101 D ActivityLifecycle: onStop
+11-30 12:43:44.475  8101  8101 D ActivityLifecycle: onRestart
+11-30 12:43:44.476  8101  8101 D ActivityLifecycle: onStart
+11-30 12:43:44.478  8101  8101 D ActivityLifecycle: onResume
+11-30 12:43:46.723  8101  8101 D ActivityLifecycle: onPause
+11-30 12:43:46.724  8101  8101 D ActivityLifecycle: onStop
+11-30 12:43:46.737  8101  8101 D ComposeLifecycle: GameScreen left composition (ViewModel still alive: 210792870)
+11-30 12:43:46.750  8101  8101 D ActivityLifecycle: onDestroy
+11-30 12:43:46.777  8101  8101 D ActivityLifecycle: onCreate(savedInstanceState != null = true)
+11-30 12:43:46.785  8101  8101 D ActivityLifecycle: onStart
+11-30 12:43:46.786  8101  8101 D ActivityLifecycle: onResume
+11-30 12:43:47.007  8101  8101 D ComposeLifecycle: GameScreen entered composition
+11-30 12:43:48.757  8101  8101 D ActivityLifecycle: onPause
+11-30 12:43:48.761  8101  8101 D ActivityLifecycle: onStop
+11-30 12:43:48.771  8101  8101 D ComposeLifecycle: GameScreen left composition (ViewModel still alive: 210792870)
+11-30 12:43:48.795  8101  8101 D ActivityLifecycle: onDestroy
+11-30 12:43:48.846  8101  8101 D ActivityLifecycle: onCreate(savedInstanceState != null = true)
+11-30 12:43:48.854  8101  8101 D ActivityLifecycle: onStart
+11-30 12:43:48.855  8101  8101 D ActivityLifecycle: onResume
+11-30 12:43:48.980  8101  8101 D ComposeLifecycle: GameScreen entered composition

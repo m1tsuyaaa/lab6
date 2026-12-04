@@ -1,0 +1,15 @@
+GameViewModelTest: tests=6, failures=0, errors=0, time=0.169s
+
+PASSED  gameViewModel_ResetGame_StateRestored
+PASSED  gameViewModel_Initialization_FirstWordLoaded
+PASSED  gameViewModel_IncorrectGuess_ErrorFlagSet
+PASSED  gameViewModel_AllWordsGuessed_UiStateUpdatedCorrectly
+PASSED  gameViewModel_CorrectWordGuessed_ScoreUpdatedAndErrorFlagUnset
+PASSED  gameViewModel_WordSkipped_ScoreUnchangedAndWordCountIncreased
+
+JaCoCo (GameViewModel + GameUiState):
+  Instructions: 341/341 (100%)
+  Branches:       4/4   (100%)
+  Lines:         58/58  (100%)
+  Methods:       18/18  (100%)
+  Classes:        2/2   (100%)

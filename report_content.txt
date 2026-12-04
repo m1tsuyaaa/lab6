@@ -1,0 +1,171 @@
+@@TITLE@@Лабораторная работа № 6
+@@SUBTITLE@@Жизненный цикл. Архитектурные компоненты
+@@CENTER@@Приложение Unscramble на Jetpack Compose
+@@CENTER@@(Android, Kotlin, MVVM, StateFlow, Navigation Compose)
+@@PAGE@@
+@@COVERINFO@@Выполнил(а): студент(ка) группы ______________________
+@@COVERINFO@@Проверил(а): _________________________________________
+@@COVERINFO@@Дата выполнения: <___> _______________ 2026 г.
+@@PAGE@@
+
+@@H1@@1. Цель работы
+@@P@@Цель работы — изучить жизненный цикл Activity и жизненный цикл Composable-компонентов, освоить архитектурный паттерн MVVM и однонаправленный поток данных (UDF), научиться разделять приложение на слои UI / Data, хранить состояние в ViewModel через StateFlow и реализовать навигацию между экранами в Jetpack Compose.
+@@P@@В ходе работы необходимо было:
+@@BULLET@@разобрать последовательность вызовов onCreate → onStart → onResume → onPause → onStop → onDestroy и onRestart;
+@@BULLET@@понять жизненный цикл Composable: вход в композицию, рекомпозиция 0 и более раз, выход из композиции;
+@@BULLET@@реализовать неизменяемое состояние UI и ViewModel, переживающую поворот экрана;
+@@BULLET@@вынести работу с данными в репозиторий и источник данных, обеспечив принцип SSOT;
+@@BULLET@@добавить навигацию Navigation Compose;
+@@BULLET@@сравнить холодный Flow с горячими SharedFlow и StateFlow, полученными через shareIn и stateIn;
+@@BULLET@@покрыть ViewModel модульными тестами.
+
+@@H1@@2. Краткие теоретические сведения
+@@H2@@2.1. Жизненный цикл Activity
+@@P@@Activity — основной компонент пользовательского интерфейса Android. Операционная система управляет им через набор callback-методов. При первом запуске Activity последовательно проходит onCreate → onStart → onResume. При потере фокуса вызывается onPause, при полной потере видимости — onStop. Если Activity возвращается на экран, но не была уничтожена, вызывается onRestart, затем снова onStart и onResume. При завершении или пересоздании — onDestroy.
+@@P@@Важно, что Activity может пересоздаваться при изменении конфигурации, например при повороте экрана. В этом случае вызывается onDestroy старого экземпляра и onCreate нового, однако объекты ViewModel сохраняются в ViewModelStore и не уничтожаются. Именно поэтому состояние игры должно храниться во ViewModel, а не в полях Activity.
+@@BULLET@@onCreate — создание Activity, установка content, первичная инициализация;
+@@BULLET@@onStart — Activity становится видимой;
+@@BULLET@@onResume — Activity в фокусе и доступна для взаимодействия;
+@@BULLET@@onPause — Activity теряет фокус, частично видна;
+@@BULLET@@onStop — Activity полностью скрыта, можно освободить ресурсы;
+@@BULLET@@onRestart — возврат на передний план без повторного onCreate;
+@@BULLET@@onDestroy — уничтожение Activity перед завершением или пересозданием.
+
+@@H2@@2.2. Жизненный цикл Composable-компонентов
+@@P@@Composable-функция живёт по своим правилам. Сначала она входит в композицию, затем может выполняться повторно при изменении читаемого состояния (рекомпозиция), а в конце покидает композицию. Для наблюдения за этими событиями используется DisposableEffect: блок внутри выполняется при входе в композицию, а onDispose — при выходе.
+@@P@@Рекомпозиция запускается только при изменении State или MutableState, которые читает Composable. Если состояние не меняется, повторной композиции не будет. В приложении состояние экрана собирается из StateFlow через collectAsState(), поэтому каждое новое значение uiState приводит к рекомпозиции только тех компонентов, которые от него зависят.
+
+@@H2@@2.3. Архитектура: MVVM, слои и SSOT
+@@P@@Главный архитектурный принцип — разделение ответственности. Activity и Composable-функции должны заниматься только отображением и обработкой пользовательских событий, а бизнес-логика и данные — находиться в отдельных слоях.
+@@BULLET@@UI-слой: Composable-элементы и держатель состояния ViewModel. UI читает неизменяемое состояние и отправляет события наверх.
+@@BULLET@@Data-слой: репозитории и источники данных. Репозиторий скрывает от UI, откуда пришли данные (локальный список, сеть, база данных).
+@@BULLET@@Domain-слой (опционально): UseCase/Interactor для сложной или переиспользуемой бизнес-логики. В данной работе он не выделялся, так как логика игры компактна и используется одной ViewModel.
+@@P@@Single Source of Truth (SSOT) означает, что у каждого типа данных есть один владелец, и только он может их изменять. В приложении Unscramble:
+@@BULLET@@состояние игры принадлежит GameViewModel и доступно наружу только как read-only StateFlow;
+@@BULLET@@набор слов принадлежит WordsRepository, который абстрагирует локальный источник;
+@@BULLET@@поток геолокации принадлежит LocationRepository, который оборачивает callback-источник в Flow.
+@@P@@UDF (Unidirectional Data Flow) замыкает цикл: событие из UI → метод ViewModel → новое состояние StateFlow → collectAsState → рекомпозиция UI. UI никогда не изменяет состояние напрямую.
+
+@@H2@@2.4. ViewModel и UI State
+@@P@@ViewModel хранит состояние, переживает пересоздание Activity и не зависит от Compose-компонентов. Состояние UI описывается неизменяемым data class: чтобы изменить одно поле, используется copy(), а не прямое изменение объекта. Это защищает от нескольких источников истины и делает состояние предсказуемым.
+@@P@@В работе применяется классическая схема инкапсуляции:
+@@RAWCODE@@private val _uiState = MutableStateFlow(GameUiState())
+@@RAWCODE@@val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
+@@P@@Приватный MutableStateFlow доступен только внутри ViewModel, а публичный StateFlow предназначен только для чтения. Это и есть практическая реализация SSOT на уровне UI-состояния.
+
+@@H2@@2.5. Flow, SharedFlow, StateFlow
+@@P@@Flow — холодный поток. Он не выполняет код до появления коллектора. Каждый новый коллектор заново запускает upstream-источник, поэтому два подписчика на один и тот же холодный Flow могут дважды вызвать дорогой источник данных.
+@@P@@SharedFlow — горячий поток. Он существует независимо от подписчиков, поддерживает replay-кэш и подходит для трансляции событий. StateFlow — частный случай горячего потока с начальным значением, который хранит только последнее значение и конфлитит одинаковые значения. StateFlow удобен для состояния UI, SharedFlow — для событий.
+@@P@@Оператор shareIn(scope, SharingStarted.Eagerly, replay) превращает холодный Flow в SharedFlow, а stateIn(scope, SharingStarted.Eagerly, initialValue) — в StateFlow. Оба оператора запускают upstream один раз в указанной области корутин. В приложении используется rememberCoroutineScope(), поэтому подписки автоматически отменяются при выходе экрана из композиции; GlobalScope не применяется.
+
+@@H2@@2.6. Навигация в Jetpack Compose
+@@P@@Navigation Compose строится вокруг NavHost и NavController. Каждый экран описывается маршрутом (route) в composable(route) { ... }. Переход выполняется через navController.navigate(route), возврат — через системную кнопку «Назад» или popBackStack(). В приложении используется одна Activity и два маршрута: game и flows. Нижняя панель NavigationBar переключает экраны, а состояние игры сохраняется в ViewModel и на back stack.
+
+@@H1@@3. Архитектура реализованного приложения
+@@P@@Приложение называется Unscramble. Игроку показывается перемешанное слово, он вводит ответ, получает очки за правильный ответ, может пропустить слово и по окончании 10 слов видит диалог с итоговым счётом. Дополнительно реализован экран сравнения Flow / SharedFlow / StateFlow.
+@@P@@Структура пакетов:
+@@BULLET@@com.example.unscramble — MainActivity с логированием жизненного цикла;
+@@BULLET@@com.example.unscramble.data — WordsData, WordsRepository, LocalWordsDataSource, Location, LocationDataSource, LocationRepository;
+@@BULLET@@com.example.unscramble.ui — GameUiState, GameViewModel, GameScreen, FlowDemoScreen, UnscrambleApp, тема оформления;
+@@BULLET@@com.example.unscramble.ui.test (unit test) — GameViewModelTest и вспомогательный TestWordsData.
+@@P@@Схема взаимодействия слоёв:
+@@RAWCODE@@GameScreen (Compose) --события--> GameViewModel --читает слова--> WordsRepository --> LocalWordsDataSource
+@@RAWCODE@@GameScreen (Compose) <--StateFlow-- GameViewModel
+@@RAWCODE@@FlowDemoScreen (Compose) <--Flow/SharedFlow/StateFlow-- LocationRepository --> LocationDataSource (callback)
+@@P@@GameViewModel не знает о Compose-компонентах и не содержит ссылок на Activity. GameScreen не содержит игровой логики: он только отображает GameUiState и вызывает методы ViewModel. Репозитории скрывают источники данных. Состояние UI неизменяемо.
+
+@@H1@@4. Ход выполнения работы
+@@H2@@4.1. Настройка проекта и зависимости
+@@P@@Проект создан на Kotlin с Jetpack Compose (Compose BOM 2024.09.03, Material 3, Navigation Compose 2.7.7). В build.gradle.kts подключены lifecycle-viewmodel-compose, lifecycle-runtime-ktx, activity-compose, navigation-compose, корутины (через lifecycle и Compose), JUnit 4 и JaCoCo для отчёта о покрытии.
+@@P@@Сборка выполняласьJDK 17 и Gradle 8.7. Поскольку проект расположен в каталоге с кириллицей в пути, в gradle.properties добавлен параметр android.overridePathCheck=true, а кодировка JVM для запуска тестов выставлена как windows-1251: это обходит особенность Gradle на Windows, который записывает вспомогательный argfile с путями классов в UTF-8, а JVM читает его в системной кодировке. Для обычной сборки APK это не требуется.
+@@P@@Ключевые зависимости:
+@@RAWCODE@@implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+@@RAWCODE@@implementation("androidx.navigation:navigation-compose:2.7.7")
+@@RAWCODE@@testImplementation("junit:junit:4.13.2")
+
+@@H2@@4.2. Слой Data
+@@P@@Список слов и игровые константы вынесены в WordsData.kt. Репозиторий слов реализует интерфейс источника данных и кэширует список, а ViewModel получает слова только через WordsRepository. Это делает набор слов SSOT и позволяет в будущем заменить локальный источник сетевым без изменения ViewModel.
+@@CODE@@unscramble/app/src/main/java/com/example/unscramble/data/WordsData.kt
+@@CODE@@unscramble/app/src/main/java/com/example/unscramble/data/WordsRepository.kt
+@@P@@Для демонстрации Flow создан LocationRepository. Он оборачивает callback-API LocationDataSource в callbackFlow: каждый коллектор подписывается на источник, а awaitClose отменяет подписку при отмене корутины. Источник эмулирует geolocation callback и выдаёт новую координату раз в 2 секунды.
+@@CODE@@unscramble/app/src/main/java/com/example/unscramble/data/Location.kt
+@@CODE@@unscramble/app/src/main/java/com/example/unscramble/data/LocationDataSource.kt
+@@CODE@@unscramble/app/src/main/java/com/example/unscramble/data/LocationRepository.kt
+
+@@H2@@4.3. UI State и ViewModel
+@@P@@GameUiState — неизменяемый data class. В него входят зашифрованное слово, номер слова, счёт, флаг ошибки, флаг окончания игры и текущий ввод пользователя. В учебном листинге 6.28 ввод хранится в mutableStateOf внутри ViewModel; в данной реализации userGuess перенесён в GameUiState. Это сознательное улучшение: ViewModel не зависит от Compose runtime, а всё состояние экрана остаётся единым и неизменяемым.
+@@CODE@@unscramble/app/src/main/java/com/example/unscramble/ui/GameUiState.kt
+@@P@@GameViewModel содержит MutableStateFlow и публичный StateFlow, набор использованных слов, текущее слово и методы обработки событий: updateUserGuess, checkUserGuess, skipWord, resetGame. Метод updateGameState увеличивает счёт и номер слова либо выставляет isGameOver после десятого слова. Выбор слова выполняется через WordsRepository.
+@@CODE@@unscramble/app/src/main/java/com/example/unscramble/ui/GameViewModel.kt
+
+@@H2@@4.4. UI и навигация
+@@P@@GameScreen собирает состояние через collectAsState(), показывает счёт, номер слова, перемешанное слово и поле ввода. События передаются во ViewModel: onValueChange → updateUserGuess, Submit/клавиша Done → checkUserGuess, Skip → skipWord. При неверном ответе поле подсвечивается красным и меняет подпись на Wrong Guess!. При isGameOver показывается FinalScoreDialog с кнопками Play again и Exit.
+@@CODE@@unscramble/app/src/main/java/com/example/unscramble/ui/GameScreen.kt
+@@P@@UnscrambleApp содержит Scaffold с NavigationBar и NavHost. Маршрут game — игровой экран, маршрут flows — демонстрация потоков. При переключении используется popUpTo(startDestination) с saveState/restoreState, а состояние игры остаётся в ViewModel и на back stack.
+@@CODE@@unscramble/app/src/main/java/com/example/unscramble/ui/UnscrambleApp.kt
+
+@@H2@@4.5. Логирование жизненного цикла
+@@P@@В MainActivity переопределены onCreate, onStart, onResume, onPause, onStop, onRestart и onDestroy; каждый метод пишет строку в LogCat с тегом ActivityLifecycle. В GameScreen и FlowDemoScreen добавлен DisposableEffect, который логирует вход в композицию и выход из неё. В ViewModel логируется создание и сброс игры, поэтому по логам видно, что при повороте экрана ViewModel создаётся только один раз.
+@@CODE@@unscramble/app/src/main/java/com/example/unscramble/MainActivity.kt
+
+@@H2@@4.6. Демонстрация Flow, SharedFlow и StateFlow
+@@P@@На экране FlowDemoScreen создаются три источника на базе LocationRepository:
+@@BULLET@@холодный Flow без shareIn — на него подписаны два коллектора через collectAsState;
+@@BULLET@@SharedFlow, полученный через shareIn(scope, SharingStarted.Eagerly, replay = 1);
+@@BULLET@@StateFlow, полученный через stateIn(scope, SharingStarted.Eagerly, null).
+@@P@@Для каждого источника отображаются два коллектора, координаты и количество обновлений. В LogCat видно, что холодный Flow запускает callback-источник дважды (source=COLD появляется два раза на каждый тик), а SHARED и STATE — один раз, при этом оба коллектора получают одно и то же значение. При выходе с экрана DisposableEffect логирует выход из композиции, а awaitClose останавливает таймеры источников.
+@@CODE@@unscramble/app/src/main/java/com/example/unscramble/ui/FlowDemoScreen.kt
+
+@@H2@@4.7. Модульные тесты ViewModel
+@@P@@Для ViewModel написаны шесть тестов: успешный путь, ошибочный ввод, начальное состояние, завершение игры после 10 слов, пропуск слова и перезапуск игры. Тестовый помощник getUnscrambledWord находит исходное слово по набору букв. Тесты не зависят от Android UI и выполняются на JVM.
+@@CODE@@unscramble/app/src/test/java/com/example/unscramble/data/TestWordsData.kt
+@@CODE@@unscramble/app/src/test/java/com/example/unscramble/ui/GameViewModelTest.kt
+@@P@@По отчёту JaCoCo покрытие классов GameViewModel и GameUiState составляет 100 % по инструкциям, ветвям, строкам, методам и классам. Для получения такого результата из отчёта исключены Compose-экраны и инфраструктурные классы, а измеряется именно ViewModel-слой, как требуется в контрольном задании.
+
+@@H1@@5. Результаты работы и тестирование
+@@H2@@5.1. Работа приложения
+@@P@@На рисунке 5.1 показан начальный экран игры: номер слова 1, счёт 0, зашифрованное слово и поле ввода. Внизу отображается hash ViewModel — по нему удобно проверять, что при повороте экрана создаётся не новый экземпляр, а сохраняется прежний.
+@@IMG@@fig1_game_initial.png
+@@CAPTION@@Рисунок 5.1 — Начальный экран приложения Unscramble
+@@P@@На рисунке 5.2 введён неверный ответ zzz. Поле ввода подсвечено ошибкой, подпись изменилась на Wrong Guess!, счёт и номер слова не изменились. Это результат обработки события checkUserGuess во ViewModel и передачи isGuessedWordWrong обратно в UI через StateFlow.
+@@IMG@@fig2_wrong_guess.png
+@@CAPTION@@Рисунок 5.2 — Неверный ответ: подсветка ошибки без изменения счёта
+@@P@@На рисунке 5.3 введено правильное слово android. Счёт увеличился на 20, номер слова стал равен 2, загружено новое зашифрованное слово. UI не вычислял счёт самостоятельно — он лишь отобразил новое состояние, полученное из ViewModel.
+@@IMG@@fig3_correct_guess.png
+@@CAPTION@@Рисунок 5.3 — Правильный ответ: счёт 20, слово 2
+@@P@@На рисунке 5.4 тот же экран после поворота в альбомную ориентацию. Счёт 20, номер слова 2 и зашифрованное слово сохранились, hash ViewModel не изменился. Это доказывает, что состояние хранится во ViewModel и переживает пересоздание Activity.
+@@IMG@@fig4_rotated.png
+@@CAPTION@@Рисунок 5.4 — Поворот экрана: состояние и ViewModel сохранены
+@@P@@На рисунке 5.5 показан диалог окончания игры после десятого слова: итоговый счёт 200 и кнопки Exit / Play again. Диалог отображается по флагу isGameOver из UI-состояния.
+@@IMG@@fig6_game_over.png
+@@CAPTION@@Рисунок 5.5 — Диалог окончания игры после 10 слов
+@@H2@@5.2. Экран сравнения потоков
+@@P@@На рисунке 5.6 показаны карточки холодного Flow и SharedFlow. У холодного Flow два коллектора получают значения независимо, а у SharedFlow оба коллектора подписаны на один горячий поток. На рисунке 5.7 показана карточка StateFlow после прокрутки: у неё также два коллектора и одинаковые координаты.
+@@IMG@@fig5_flow_demo.png
+@@CAPTION@@Рисунок 5.6 — Холодный Flow и SharedFlow, по два коллектора
+@@IMG@@fig7_flow_state.png
+@@CAPTION@@Рисунок 5.7 — StateFlow: начальное значение и два коллектора
+@@H2@@5.3. Фрагменты LogCat
+@@P@@Ниже приведён фрагмент лога ActivityLifecycle при запуске, сворачивании, возврате и двух поворотах экрана. Видно, что при повороте вызываются onPause → onStop → onDestroy, затем onCreate → onStart → onResume, а строка GameViewModel created появляется только один раз. Это подтверждает сохранение ViewModel между пересозданиями Activity.
+@@CODE@@report_logs/activity_lifecycle.txt
+@@P@@Следующий фрагмент показывает жизненный цикл Composable при навигации. При переходе на экран потоков GameScreen выходит из композиции, но ViewModel остаётся жив (ViewModel still alive), а при возврате GameScreen снова входит в композицию. При уходе с FlowDemoScreen вызывается onDispose и останавливаются все источники LocationSource.
+@@CODE@@report_logs/compose_lifecycle_navigation.txt
+@@P@@Сравнение потоков: на одном тике видно два вызова source=COLD и по одному вызову source=SHARED и source=STATE. При этом каждый из двух коллекторов получает обновление. Это ожидаемое поведение: холодный Flow запускает upstream на каждого коллектора, а shareIn/stateIn — один раз на источник.
+@@CODE@@report_logs/flow_comparison.txt
+@@H2@@5.4. Результаты тестов и покрытие
+@@P@@Все шесть тестов GameViewModelTest проходят. Итоговый отчёт JaCoCo показывает 100 % покрытия ViewModel по инструкциям, ветвям, строкам, методам и классам.
+@@CODE@@report_logs/tests_and_coverage.txt
+@@IMG@@fig8_coverage.png
+@@CAPTION@@Рисунок 5.8 — Отчёт JaCoCo: покрытие ViewModel 100 %
+@@P@@На рисунке 5.9 приведён отчёт Gradle о прохождении тестов.
+@@IMG@@fig9_tests.png
+@@CAPTION@@Рисунок 5.9 — Результаты выполнения GameViewModelTest
+
+@@H1@@6. Выводы
+@@P@@1. Жизненный цикл Activity. При запуске приложение последовательно проходит onCreate → onStart → onResume. При сворачивании вызываются onPause → onStop, при возврате — onRestart → onStart → onResume. При повороте Activity уничтожается и создаётся заново, но ViewModel сохраняется, поэтому счёт, номер слова и зашифрованное слово не теряются. Логи подтверждают, что GameViewModel created появляется один раз, а состояние остаётся неизменным.
+@@P@@2. Жизненный цикл Composable. DisposableEffect зафиксировал вход и выход GameScreen и FlowDemoScreen из композиции. При навигации игровой экран выходит из композиции, но ViewModel продолжает жить; при возврате экран входит в композицию и получает актуальное состояние из StateFlow. Рекомпозиция происходит только при изменении состояния.
+@@P@@3. Навигация. Приложение использует Single Activity и Navigation Compose с маршрутами game и flows. Нижняя панель переключает экраны, back stack сохраняет состояние, а ViewModel привязана к back stack entry. Это даёт предсказуемое поведение кнопки «Назад» и сохранение игры при переходах.
+@@P@@4. Потоки. Холодный Flow без коллектора не выполняется. С двумя коллекторами он запускает источник дважды, что видно по двум строкам source=COLD. SharedFlow через shareIn и StateFlow через stateIn запускают источник один раз, а значения получают оба подписчика. StateFlow дополнительно хранит последнее значение и требует начальное значение; SharedFlow удобен для событий с replay-кэшем.
+@@P@@5. Архитектура. UI не содержит бизнес-логики и не изменяет состояние напрямую: он отправляет события во ViewModel и отображает неизменяемый GameUiState. ViewModel не зависит от Compose-компонентов, так как ввод пользователя также находится в GameUiState. Репозитории абстрагируют источники данных, а принцип SSOT соблюдается на уровнях состояния игры, набора слов и потока геолокации. Однонаправленный поток данных UDF делает поведение приложения предсказуемым и тестируемым.
+@@P@@6. Тестирование. Написаны тесты успешного пути, ошибки, начального состояния, завершения игры, пропуска и перезапуска. Все тесты проходят, покрытие ViewModel — 100 %. Это подтверждает, что игровая логика изолирована от UI и может проверяться на JVM.
+@@P@@В результате работа выполнена полностью: реализованы ViewModel с StateFlow, неизменяемое состояние UI, слои Data и UI, навигация, логирование жизненного цикла, демонстрация холодных и горячих потоков, модульные тесты и отчёт о покрытии.

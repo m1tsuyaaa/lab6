@@ -1,0 +1,13 @@
+11-30 12:46:37.251  8101  8101 D FlowDemo: FlowDemoScreen entered composition
+11-30 12:46:37.291  8101  9275 D LocationSource: Location callback triggered source=SHARED tick=1 lat=55.75165 lng=37.61871
+11-30 12:46:37.292  8101  8101 D LocationSource: Location source=STATE started
+11-30 12:46:37.292  8101  8101 D LocationSource: Location source=COLD started
+11-30 12:46:37.293  8101  9277 D LocationSource: Location callback triggered source=COLD tick=1 lat=55.75165 lng=37.61871
+11-30 12:46:37.294  8101  9278 D LocationSource: Location callback triggered source=COLD tick=1 lat=55.75165 lng=37.61871
+11-30 12:46:38.031  8101  8101 D ComposeLifecycle: GameScreen left composition (ViewModel still alive: 210792870)
+11-30 12:46:38.853  8101  8101 D ComposeLifecycle: GameScreen entered composition
+11-30 12:46:48.353  8101  8101 D FlowDemo: FlowDemoScreen left composition
+11-30 12:46:48.360  8101  8101 D LocationSource: Location source=COLD stopped
+11-30 12:46:48.361  8101  8101 D LocationSource: Location source=COLD stopped
+11-30 12:46:48.361  8101  8101 D LocationSource: Location source=SHARED stopped
+11-30 12:46:48.362  8101  8101 D LocationSource: Location source=STATE stopped

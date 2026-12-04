@@ -1,0 +1,20 @@
+11-30 12:42:22.910  6872  7453 D LocationSource: Location callback triggered source=SHARED tick=7 lat=55.75328 lng=37.62011
+11-30 12:42:22.910  6872  7454 D LocationSource: Location callback triggered source=STATE tick=7 lat=55.75328 lng=37.62011
+11-30 12:42:22.911  6872  7456 D LocationSource: Location callback triggered source=COLD tick=7 lat=55.75328 lng=37.62011
+11-30 12:42:22.911  6872  7455 D LocationSource: Location callback triggered source=COLD tick=7 lat=55.75328 lng=37.62011
+11-30 12:42:22.943  6872  6872 D FlowDemo: COLD collector#1 update: 55.7533, 37.6201 total=7
+11-30 12:42:22.944  6872  6872 D FlowDemo: COLD collector#2 update: 55.7533, 37.6201 total=7
+11-30 12:42:22.944  6872  6872 D FlowDemo: SHARED collector#1 update: 55.7533, 37.6201 total=7
+11-30 12:42:22.944  6872  6872 D FlowDemo: SHARED collector#2 update: 55.7533, 37.6201 total=7
+11-30 12:42:22.944  6872  6872 D FlowDemo: STATE collector#1 update: 55.7533, 37.6201 total=7
+11-30 12:42:22.944  6872  6872 D FlowDemo: STATE collector#2 update: 55.7533, 37.6201 total=7
+11-30 12:42:24.919  6872  7454 D LocationSource: Location callback triggered source=STATE tick=8 lat=55.75332 lng=37.62024
+11-30 12:42:24.920  6872  7456 D LocationSource: Location callback triggered source=COLD tick=8 lat=55.75332 lng=37.62024
+11-30 12:42:24.920  6872  7455 D LocationSource: Location callback triggered source=COLD tick=8 lat=55.75332 lng=37.62024
+11-30 12:42:24.920  6872  7453 D LocationSource: Location callback triggered source=SHARED tick=8 lat=55.75332 lng=37.62024
+11-30 12:42:24.938  6872  6872 D FlowDemo: COLD collector#1 update: 55.7533, 37.6202 total=8
+11-30 12:42:24.938  6872  6872 D FlowDemo: COLD collector#2 update: 55.7533, 37.6202 total=8
+11-30 12:42:24.938  6872  6872 D FlowDemo: SHARED collector#1 update: 55.7533, 37.6202 total=8
+11-30 12:42:24.938  6872  6872 D FlowDemo: SHARED collector#2 update: 55.7533, 37.6202 total=8
+11-30 12:42:24.938  6872  6872 D FlowDemo: STATE collector#1 update: 55.7533, 37.6202 total=8
+11-30 12:42:24.939  6872  6872 D FlowDemo: STATE collector#2 update: 55.7533, 37.6202 total=8
